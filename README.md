@@ -30,7 +30,20 @@ A full-stack web application that connects blood recipients with eligible, compa
 | **Database** | SQLite (`blood_donor.db`) |
 
 ---
+## 🧬 ABO & Rh Compatibility Matrix
 
+The search engine uses standard red blood cell compatibility rules to match recipients with valid donors:
+
+| Recipient Blood Group | Compatible Donor Blood Groups |
+| :--- | :--- |
+| **O-** | `O-` |
+| **O+** | `O-`, `O+` |
+| **A-** | `O-`, `A-` |
+| **A+** | `O-`, `O+`, `A-`, `A+` |
+| **B-** | `O-`, `B-` |
+| **B+** | `O-`, `O+`, `B-`, `B+` |
+| **AB-** | `O-`, `A-`, `B-`, `AB-` |
+| **AB+** *(Universal Recipient)* | `O-`, `O+`, `A-`, `A+`, `B-`, `B+`, `AB-`, `AB+` |
 ## 📁 Project Structure
 
 ```text
