@@ -9,6 +9,7 @@
 A full-stack web application that connects blood recipients with eligible, compatible donors while protecting donor privacy through a consent-based contact reveal system.
 
 ---
+<img width="1917" height="707" alt="image" src="https://github.com/user-attachments/assets/c3553ffd-6fd0-4b04-b55a-f0e67a81031d" />
 
 ## ✨ Key Features
 
