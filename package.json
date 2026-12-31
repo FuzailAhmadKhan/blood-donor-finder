@@ -1,0 +1,13 @@
+{
+  "name": "blood-donor-finder",
+  "version": "1.0.0",
+  "description": "Full-stack online blood donor portal with ABO/Rh compatibility and consent workflow",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "sqlite3": "^5.1.7"
+  }
+}

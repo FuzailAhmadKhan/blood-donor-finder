@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LifeLink — Blood Donor Finder</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Navbar -->
+  <header class="bg-white/90 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-rose-500 to-red-600 text-white flex items-center justify-center shadow-md shadow-rose-500/20">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-extrabold text-lg tracking-tight text-slate-900 leading-none">LifeLink by Fuzail</h1>
+          <p class="text-[11px] font-medium text-slate-500 mt-0.5">ABO/Rh Verified Blood Donor Portal</p>
+        </div>
+      </div>
+
+      <nav class="flex flex-wrap items-center gap-1 bg-slate-100/90 p-1 rounded-2xl text-sm font-semibold">
+        <button onclick="switchTab('search')" id="tab-search" class="px-4 py-2 rounded-xl transition">Find Donors</button>
+        <button onclick="switchTab('register')" id="tab-register" class="px-4 py-2 rounded-xl transition">Register</button>
+        <button onclick="switchTab('sent')" id="tab-sent" class="px-4 py-2 rounded-xl transition">Sent Requests</button>
+        <button onclick="switchTab('inbox')" id="tab-inbox" class="px-4 py-2 rounded-xl transition">Donor Inbox</button>
+      </nav>
+
+      <button onclick="toggleChartModal(true)" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200/80 px-3.5 py-2 rounded-xl transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        ABO/Rh Chart
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 flex-1">
+    <!-- Toast -->
+    <div id="toast" class="hidden fixed bottom-6 right-6 z-50 px-5 py-3.5 rounded-2xl text-sm font-semibold text-white shadow-xl transition-all"></div>
+
+    <!-- TAB 1: FIND DONORS -->
+    <section id="view-search" class="space-y-6">
+      <!-- Hero Search Card -->
+      <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-rose-950 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
+        <div class="relative z-10 max-w-3xl">
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-white/10 border border-white/15 px-3 py-1 rounded-full text-rose-200 mb-3">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Live SQLite Database Connected
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Find Compatible Blood Donors Instantly</h2>
+          <p class="text-slate-300 text-sm mt-1.5">Matches by medical ABO/Rh compatibility rules, enforces the 90-day donation cooldown, and keeps donor phone numbers private until consent.</p>
+        </div>
+
+        <form id="search-form" class="relative z-10 mt-6 bg-white/10 backdrop-blur-md border border-white/15 p-3 rounded-2xl grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-4">
+            <label class="block text-[11px] font-semibold text-rose-200 uppercase tracking-wider mb-1 px-1">Patient Blood Group</label>
+            <select id="search-blood" required class="w-full rounded-xl bg-white text-slate-900 font-bold px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-rose-400">
+              <option value="A+">A+ (A Positive)</option><option value="A-">A- (A Negative)</option>
+              <option value="B+">B+ (B Positive)</option><option value="B-">B- (B Negative)</option>
+              <option value="AB+">AB+ (Universal Recipient)</option><option value="AB-">AB- (AB Negative)</option>
+              <option value="O+">O+ (O Positive)</option><option value="O-">O- (O Negative)</option>
+            </select>
+          </div>
+          <div class="sm:col-span-5">
+            <label class="block text-[11px] font-semibold text-rose-200 uppercase tracking-wider mb-1 px-1">City</label>
+            <input id="search-city" type="text" value="Delhi" placeholder="Enter city (e.g. Delhi, Mumbai, Agra)" required
+              class="w-full rounded-xl bg-white text-slate-900 font-medium px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-rose-400" />
+          </div>
+          <div class="sm:col-span-3 flex items-end">
+            <button type="submit" class="w-full bg-rose-600 hover:bg-rose-500 text-white font-bold py-3 px-5 rounded-xl text-sm shadow-lg shadow-rose-600/30 transition">
+              Search Donors
+            </button>
+          </div>
+        </form>
+
+        <div class="relative z-10 mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-300">
+          <span>Quick cities:</span>
+          <button type="button" onclick="quickCity('Delhi')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 transition">Delhi</button>
+          <button type="button" onclick="quickCity('Mumbai')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 transition">Mumbai</button>
+          <button type="button" onclick="quickCity('Agra')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 transition">Agra</button>
+        </div>
+      </div>
+
+      <!-- Compatibility & Cooldown Banners -->
+      <div id="compatibility-banner" class="hidden bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3"></div>
+      <div id="cooldown-banner" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-4"></div>
+
+      <!-- Results Grid -->
+      <div id="search-results" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- TAB 2: REGISTER DONOR -->
+    <section id="view-register" class="hidden max-w-2xl mx-auto">
+      <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+        <div class="mb-6">
+          <h2 class="text-xl font-extrabold text-slate-900">Register as a Blood Donor</h2>
+          <p class="text-sm text-slate-500 mt-1">Your phone number is stored securely in SQLite and is never exposed in search results until you accept a request.</p>
+        </div>
+
+        <form id="register-form" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Full Name</label>
+            <input id="reg-name" type="text" required placeholder="e.g. Riya Kapoor"
+              class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-rose-500" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Blood Group</label>
+              <select id="reg-blood" required class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold outline-none focus:ring-2 focus:ring-rose-500">
+                <option value="A+">A+</option><option value="A-">A-</option>
+                <option value="B+">B+</option><option value="B-">B-</option>
+                <option value="AB+">AB+</option><option value="AB-">AB-</option>
+                <option value="O+">O+</option><option value="O-">O-</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">City</label>
+              <input id="reg-city" type="text" required placeholder="e.g. Agra"
+                class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-rose-500" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Phone Number (Private)</label>
+              <input id="reg-phone" type="tel" required placeholder="+91-98765-43210"
+                class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-rose-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Last Donation Date (Optional)</label>
+              <input id="reg-date" type="date" onchange="previewEligibility()"
+                class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-rose-500" />
+            </div>
+          </div>
+
+          <div id="reg-eligibility-preview" class="hidden rounded-xl px-4 py-3 text-xs font-semibold"></div>
+
+          <button type="submit" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 rounded-xl text-sm shadow-md shadow-rose-600/20 transition">
+            Complete Registration
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- TAB 3: SENT REQUESTS -->
+    <section id="view-sent" class="hidden space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-900">Sent Requests</h2>
+          <p class="text-sm text-slate-500">Donor phone numbers are strictly locked at the server until the donor accepts.</p>
+        </div>
+        <button onclick="loadSentRequests()" class="px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-sm">
+          Refresh
+        </button>
+      </div>
+      <div id="sent-list" class="space-y-3"></div>
+    </section>
+
+    <!-- TAB 4: DONOR INBOX -->
+    <section id="view-inbox" class="hidden space-y-5">
+      <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-900">Donor Consent Inbox</h2>
+          <p class="text-sm text-slate-500">Accepting a request reveals your phone number and starts your 90-day donation cooldown.</p>
+        </div>
+        <select id="inbox-donor-select" onchange="loadDonorInbox()"
+          class="rounded-xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-sm font-semibold min-w-[260px] outline-none focus:ring-2 focus:ring-rose-500"></select>
+      </div>
+      <div id="inbox-list" class="space-y-3"></div>
+    </section>
+  </main>
+
+  <!-- REQUEST MODAL -->
+  <div id="request-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <h3 class="text-lg font-extrabold text-slate-900">Send Blood Donation Request</h3>
+      <p id="modal-donor-info" class="text-sm text-slate-500 mt-1 mb-5"></p>
+      <form id="request-form" class="space-y-3.5">
+        <input type="hidden" id="req-donor-id" />
+        <input type="hidden" id="req-blood-group" />
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Your Name</label>
+          <input id="req-name" type="text" required placeholder="Patient or attendant name"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-rose-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Your Phone Number</label>
+          <input id="req-phone" type="tel" required placeholder="+91-99999-00000"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-rose-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Hospital / Urgency Note</label>
+          <textarea id="req-note" rows="2" placeholder="e.g. Urgent requirement at City Hospital ICU"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-rose-500"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-md shadow-rose-600/20">Send Request</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- COMPATIBILITY CHART MODAL -->
+  <div id="chart-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-extrabold text-slate-900">ABO/Rh Compatibility Chart</h3>
+        <button onclick="toggleChartModal(false)" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+      <div class="overflow-hidden rounded-2xl border border-slate-200 text-sm">
+        <table class="w-full text-left">
+          <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+            <tr><th class="px-4 py-2.5">Recipient</th><th class="px-4 py-2.5">Compatible Donors</th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 font-medium">
+            <tr><td class="px-4 py-2 font-bold text-rose-600">O-</td><td class="px-4 py-2">O-</td></tr>
+            <tr><td class="px-4 py-2 font-bold text-rose-600">O+</td><td class="px-4 py-2">O-, O+</td></tr>
+            <tr><td class="px-4 py-2 font-bold text-rose-600">A-</td><td class="px-4 py-2">O-, A-</td></tr>
+            <tr><td class="px-4 py-2 font-bold text-rose-600">A+</td><td class="px-4 py-2">O-, O+, A-, A+</td></tr>
+            <tr><td class="px-4 py-2 font-bold text-rose-600">B-</td><td class="px-4 py-2">O-, B-</td></tr>
+            <tr><td class="px-4 py-2 font-bold text-rose-600">B+</td><td class="px-4 py-2">O-, O+, B-, B+</td></tr>
+            <tr><td class="px-4 py-2 font-bold text-rose-600">AB-</td><td class="px-4 py-2">O-, A-, B-, AB-</td></tr>
+            <tr><td class="px-4 py-2 font-bold text-rose-600">AB+</td><td class="px-4 py-2">All Blood Groups (Universal Recipient)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = `fixed bottom-6 right-6 z-50 px-5 py-3.5 rounded-2xl text-sm font-semibold text-white shadow-xl ${isError ? 'bg-slate-900' : 'bg-emerald-600'}`;
+      setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function toggleChartModal(show) {
+      document.getElementById('chart-modal').classList.toggle('hidden', !show);
+    }
+
+    function quickCity(city) {
+      document.getElementById('search-city').value = city;
+      document.getElementById('search-form').dispatchEvent(new Event('submit'));
+    }
+
+    function switchTab(tab) {
+      ['search', 'register', 'sent', 'inbox'].forEach((t) => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        btn.className = t === tab
+          ? 'px-4 py-2 rounded-xl bg-white text-rose-600 shadow-sm transition'
+          : 'px-4 py-2 rounded-xl text-slate-600 hover:text-slate-900 transition';
+      });
+      if (tab === 'search') document.getElementById('search-form').dispatchEvent(new Event('submit'));
+      if (tab === 'sent') loadSentRequests();
+      if (tab === 'inbox') loadDonorList();
+    }
+
+    function copyText(text) {
+      navigator.clipboard.writeText(text);
+      showToast(`Copied ${text} to clipboard!`);
+    }
+
+    function previewEligibility() {
+      const dateVal = document.getElementById('reg-date').value;
+      const box = document.getElementById('reg-eligibility-preview');
+      if (!dateVal) { box.classList.add('hidden'); return; }
+      const diff = Math.floor((new Date() - new Date(dateVal)) / (1000 * 60 * 60 * 24));
+      box.classList.remove('hidden');
+      if (diff >= 90) {
+        box.className = 'rounded-xl px-4 py-3 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+        box.textContent = `Eligible immediately (${diff} days since last donation).`;
+      } else {
+        box.className = 'rounded-xl px-4 py-3 text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200';
+        box.textContent = `In 90-day cooldown (${90 - diff} days remaining). You will be hidden from searches until eligible.`;
+      }
+    }
+
+    // Search Donors
+    document.getElementById('search-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const blood = document.getElementById('search-blood').value;
+      const city = document.getElementById('search-city').value;
+      const res = await fetch(`/api/donors/search?blood_group=${encodeURIComponent(blood)}&city=${encodeURIComponent(city)}`);
+      const data = await res.json();
+
+      const banner = document.getElementById('compatibility-banner');
+      banner.classList.remove('hidden');
+      banner.innerHTML = `
+        <div class="text-sm text-slate-700">
+          Found <strong class="text-slate-900">${data.donors.length} eligible donor(s)</strong> in <strong>${data.city}</strong> for <strong>${data.required_blood_group}</strong>.
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <span class="text-slate-500 font-medium">Compatible:</span>
+          ${data.compatible_groups.map(g => `<span class="px-2 py-0.5 rounded-md font-bold ${g === blood ? 'bg-rose-600 text-white' : 'bg-rose-50 text-rose-700 border border-rose-200'}">${g}</span>`).join('')}
+        </div>
+      `;
+
+      const cooldownBanner = document.getElementById('cooldown-banner');
+      if (data.excluded_donors && data.excluded_donors.length > 0) {
+        cooldownBanner.classList.remove('hidden');
+        cooldownBanner.innerHTML = `
+          <details class="text-sm text-amber-900">
+            <summary class="cursor-pointer font-semibold flex items-center justify-between">
+              <span>${data.excluded_donors.length} compatible donor(s) in ${data.city} hidden due to the 90-day donation cooldown</span>
+              <span class="text-xs underline">View details</span>
+            </summary>
+            <div class="mt-3 pt-3 border-t border-amber-200/80 space-y-1.5 text-xs">
+              ${data.excluded_donors.map(d => `
+                <div class="flex justify-between">
+                  <span><strong>${d.full_name}</strong> (${d.blood_group}) — Last donated: ${d.last_donation_date}</span>
+                  <span class="font-bold text-amber-800">${d.days_remaining} days left</span>
+                </div>
+              `).join('')}
+            </div>
+          </details>
+        `;
+      } else {
+        cooldownBanner.classList.add('hidden');
+      }
+
+      const container = document.getElementById('search-results');
+      if (!data.donors.length) {
+        container.innerHTML = `<div class="col-span-full bg-white rounded-3xl border border-slate-200 p-10 text-center text-slate-500 text-sm">No eligible compatible donors found in <strong>${data.city}</strong>.</div>`;
+        return;
+      }
+
+      container.innerHTML = data.donors.map((d) => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-rose-50 to-rose-100 border border-rose-200 text-rose-700 font-extrabold flex items-center justify-center text-base shrink-0">
+                ${d.blood_group}
+              </div>
+              <div>
+                <h3 class="font-bold text-slate-900 leading-tight">${d.full_name}</h3>
+                <p class="text-xs text-slate-500 mt-0.5">${d.city}</p>
+              </div>
+            </div>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${d.blood_group === blood ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-sky-50 text-sky-700 border border-sky-200'}">
+              ${d.blood_group === blood ? 'Exact Match' : 'Compatible'}
+            </span>
+          </div>
+
+          <div class="text-xs text-slate-500 bg-slate-50 rounded-xl px-3 py-2 flex items-center justify-between">
+            <span>Last donated: <strong class="text-slate-700">${d.last_donation_date || 'First-time donor'}</strong></span>
+            <span class="text-emerald-600 font-bold">Eligible</span>
+          </div>
+
+          <button onclick="openModal(${d.id}, '${d.full_name.replace(/'/g, "\\'")}', '${d.blood_group}', '${blood}')"
+            class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-rose-600 text-white text-xs font-bold transition">
+            Send Donation Request
+          </button>
+        </div>
+      `).join('');
+    });
+
+    // Register Donor
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        full_name: document.getElementById('reg-name').value,
+        blood_group: document.getElementById('reg-blood').value,
+        city: document.getElementById('reg-city').value,
+        phone_number: document.getElementById('reg-phone').value,
+        last_donation_date: document.getElementById('reg-date').value || null
+      };
+      const res = await fetch('/api/donors', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        showToast('Donor registered successfully!');
+        e.target.reset();
+        document.getElementById('reg-eligibility-preview').classList.add('hidden');
+      } else {
+        const err = await res.json();
+        showToast(err.error || 'Registration failed', true);
+      }
+    });
+
+    // Request Modal
+    function openModal(donorId, donorName, donorBlood, reqBlood) {
+      document.getElementById('req-donor-id').value = donorId;
+      document.getElementById('req-blood-group').value = reqBlood;
+      document.getElementById('modal-donor-info').textContent = `Requesting ${donorName} (${donorBlood}) for a patient needing ${reqBlood}.`;
+      document.getElementById('request-modal').classList.remove('hidden');
+    }
+    function closeModal() {
+      document.getElementById('request-modal').classList.add('hidden');
+    }
+
+    document.getElementById('request-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        donor_id: Number(document.getElementById('req-donor-id').value),
+        required_blood_group: document.getElementById('req-blood-group').value,
+        requester_name: document.getElementById('req-name').value,
+        requester_phone: document.getElementById('req-phone').value,
+        hospital_note: document.getElementById('req-note').value
+      };
+      const res = await fetch('/api/requests', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        closeModal();
+        e.target.reset();
+        showToast('Request sent! Phone unlocks once the donor accepts.');
+      } else {
+        showToast('Failed to send request', true);
+      }
+    });
+
+    // Sent Requests
+    async function loadSentRequests() {
+      const res = await fetch('/api/requests/sent');
+      const rows = await res.json();
+      const el = document.getElementById('sent-list');
+      if (!rows.length) {
+        el.innerHTML = `<div class="bg-white rounded-3xl border border-slate-200 p-10 text-center text-slate-500 text-sm">No requests sent yet.</div>`;
+        return;
+      }
+      el.innerHTML = rows.map((r) => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2.5">
+              <span class="font-bold text-slate-900">To: ${r.donor_name} (${r.donor_blood_group})</span>
+              <span class="text-[11px] px-2.5 py-0.5 rounded-full font-bold ${
+                r.status === 'ACCEPTED' ? 'bg-emerald-100 text-emerald-700' :
+                r.status === 'DECLINED' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700'
+              }">${r.status}</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">Requested by <strong>${r.requester_name}</strong> for ${r.required_blood_group} • ${r.hospital_note || 'No note'}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            ${r.donor_phone ? `
+              <a href="tel:${r.donor_phone}" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">Call ${r.donor_phone}</a>
+              <button onclick="copyText('${r.donor_phone}')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Copy</button>
+            ` : `
+              <span class="text-xs text-slate-500 bg-slate-100 px-3.5 py-2 rounded-xl font-semibold">Phone Locked Until Accepted</span>
+            `}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Donor Inbox
+    async function loadDonorList() {
+      const res = await fetch('/api/donors');
+      const donors = await res.json();
+      const select = document.getElementById('inbox-donor-select');
+      const prev = select.value;
+      select.innerHTML = donors.map((d) => `<option value="${d.id}">${d.full_name} (${d.blood_group} — ${d.city})</option>`).join('');
+      if (prev) select.value = prev;
+      loadDonorInbox();
+    }
+
+    async function loadDonorInbox() {
+      const donorId = document.getElementById('inbox-donor-select').value;
+      if (!donorId) return;
+      const res = await fetch(`/api/requests/inbox/${donorId}`);
+      const rows = await res.json();
+      const el = document.getElementById('inbox-list');
+      if (!rows.length) {
+        el.innerHTML = `<div class="bg-white rounded-3xl border border-slate-200 p-10 text-center text-slate-500 text-sm">No incoming requests for this donor.</div>`;
+        return;
+      }
+      el.innerHTML = rows.map((r) => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p class="font-bold text-slate-900">Request from ${r.requester_name} (Needs ${r.required_blood_group})</p>
+            <p class="text-xs text-slate-500 mt-1">Requester Phone: <strong>${r.requester_phone}</strong> • ${r.hospital_note || 'No note'}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            ${r.status === 'PENDING' ? `
+              <button onclick="respond(${r.id}, 'ACCEPTED')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">Accept & Share Phone</button>
+              <button onclick="respond(${r.id}, 'DECLINED')" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold">Decline</button>
+            ` : `<span class="text-xs font-bold px-3.5 py-1.5 rounded-full ${r.status === 'ACCEPTED' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${r.status}</span>`}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function respond(requestId, status) {
+      const res = await fetch(`/api/requests/${requestId}/respond`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status })
+      });
+      if (res.ok) {
+        showToast(status === 'ACCEPTED'
+          ? 'Accepted! Phone number shared & 90-day cooldown started.'
+          : 'Request declined.');
+        loadDonorInbox();
+      }
+    }
+
+    // Init
+    switchTab('search');
+  </script>
+</body>
+</html>
